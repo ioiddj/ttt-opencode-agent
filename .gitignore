@@ -1,0 +1,10 @@
+# runtime state/logs
+state.json
+state.json.tmp
+state.json.lock
+state.json.write.log
+req.json
+req.json.tmp
+req.json.processing
+/tmp/
+*.log

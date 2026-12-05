@@ -1,0 +1,30 @@
+{
+  "name": "opencode-chat",
+  "displayName": "OpenCode Chat",
+  "description": "Chat session manager with full CoT, subagent views, and prompt composer backed by OpenCode server",
+  "version": "0.1.0",
+  "author": "opencode",
+  "entry": "init.lua",
+  "api": 1,
+  "permissions": {
+    "panel.sidebar": true,
+    "commands": true,
+    "keybindings": true,
+    "network.http": true,
+    "system.env": true,
+    "fs.read": [
+      "/home/user/.config/ttt/plugins/opencode-chat",
+      "/tmp/opencode"
+    ],
+    "storage": true,
+    "clipboard.read": true,
+    "system.exec": [
+      "curl"
+    ],
+    "panel.bottom": true,
+    "fs.write": [
+      "/home/user/.config/ttt/plugins/opencode-chat",
+      "/tmp/opencode"
+    ]
+  }
+}
