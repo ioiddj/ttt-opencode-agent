@@ -1,29 +1,27 @@
-# AGENTS.md — opencode-chat
+# AGENTS.md — ttt-opencode-agent
 
-TTT sidebar plugin for managing OpenCode sessions/chats from inside TTT.
+OpenCode copilot plugin for TTT (chat, editor actions, inline suggestions, terminal).
 
 ## Commands
-- `./check.sh` — `luac -p init.lua` + `node --check` (+ optional luacheck/stylua if installed)
-- Bridge: `node oc-bridge.mjs` (serves `/state`, `/proxy`; default port 4097)
-- Syncer: `node oc-sync.mjs` (polls OpenCode, writes compact `state.json`, drains `req.json`)
-- Smoke: `TTT_CONFIG_DIR=/tmp/ttt-test ttt --size 160x40 --plugin ./init.lua README.md --exec "wait 1500; panel plugin.opencode-chat; wait 500; screenshot /tmp/oc.png; quit"`
+- `./check.sh` — `luac -p init.lua`, mock server compile, `test/mock_flow.sh` (+ luacheck/stylua if installed).
+- Mock server: `python3 test/mock_opencode.py 8797 /tmp/opencode/mock-requests.jsonl`
+- Mock flow: `./test/mock_flow.sh` (discovery, GET/POST, PATCH/DELETE)
+- Sidebar smoke: `./test/sidebar_smoke.sh /tmp/opencode/sidebar.png`
+- Smoke: `TTT_CONFIG_DIR=/tmp/ttt-test ttt --size 160x40 --plugin ./init.lua README.md --exec "wait 1500; panel plugin.init; wait 500; screenshot /tmp/oc.png; quit"`
 
 ## Structure
-- `init.lua` — TTT plugin (sidebar/chat tabs/composer). No blocking work on automatic init/poll/render/typing paths.
-- `oc-bridge.mjs` — localhost bridge for state read + POST proxy (TTT 1.14.0 net/fs workaround).
-- `oc-sync.mjs` — poller that writes capped/compact state + drains queued requests.
-- `plugin.ttt.json` — TTT manifest/permissions.
-- `install.sh`, `README.md`, `RUNBOOK.md` — user install/docs.
+- `init.lua` — the whole plugin: HTTP client, chat/sidebar/composer rendering, copilot actions, inline suggestions.
+- `plugin.ttt.json` — manifest/permissions.
+- `test/mock_opencode.py` — request-recording mock of the OpenCode API.
+- `install.sh`, `launch-ttt.sh`, `README.md`, `RUNBOOK.md`.
 
 ## Rules
-- Never block the TTT UI thread: automatic paths must be cache/throttle only; HTTP only on explicit Refresh/Send/New.
-- Keep `state.json` ≤ 2MB (staged trimming in syncer tests).
-- Request dedupe: stable IDs (`id`), queue -> inflight -> done; no unsafe deletion of `req.json`.
-- Singleton: only one `oc-sync.mjs` at a time (lock `state.json.lock`).
-
-## Env
-`OPENCODE_URL` / `OPENCODE_SERVER`, `OPENCODE_SERVER_USERNAME`, `OPENCODE_SERVER_PASSWORD`, `OC_BRIDGE_URL`, `OC_STATE_FILE`, `OC_REQ_FILE`, `OC_POLL_MS`.
+- Never block the TTT UI thread: use `net.get_async`/`net.post_async`; synchronous calls are only for explicit, bounded local work.
+- Keep the plugin self-contained (no bridge/syncer).
+- Server discovery: `OPENCODE_URL` first, then `~/.local/state/opencode/service.json`.
+- Bound what you render: cap messages, parts and lines before building widgets.
+- Sanitize untrusted model/tool text before rendering.
 
 ## Testing
 - Run `./check.sh` before commit.
-- Headless smoke + manual click-test in TTT before pushing (perms prompt must Allow cleanly).
+- Headless smoke + mock-server send test before pushing.

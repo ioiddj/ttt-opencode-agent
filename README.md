@@ -1,59 +1,73 @@
-# OpenCode Chat (TTT plugin)
+# OpenCode Agent for TTT
 
-Manage OpenCode sessions from inside TTT: sidebar session tree, per-session chat tab with full CoT/tool traces, and prompt composer — backed by your local OpenCode server.
+An OpenCode copilot inside TTT: chat, editor actions, inline suggestions and terminal commands, rendered in TTT's own widget style.
 
-## Install (one move)
+## Features
+
+- **Chat tab** per session: markdown conversation, tool calls, reasoning (toggle), busy badge, stop button.
+- **Sidebar**: session tree with rename / archive / delete, new chat, refresh.
+- **Composer**: `@file`, `@selection`, `@session`, `/commands`, model/agent selection, attachments.
+- **Editor copilot actions**: explain, fix, improve, write tests, document, review (publishes diagnostics), commit message, generate a terminal command.
+- **Inline suggestions**: opt-in ghost text at the cursor; `Tab` accepts, `Esc` dismisses.
+- **Diff preview**: every code rewrite opens a preview with Accept / Reject / open Diff.
+- **Settings dialog**: provider, model, agent, reasoning/tool display, inline suggestions.
+
+All commands live under `Ctrl+K` chords (`Ctrl+K O` opens chat, `Ctrl+K ,` settings, etc.), matching TTT conventions.
+
+## Install
 
 ```sh
-curl -fsSL https://github.com/kubilaykadirx/opencode-chat/raw/main/install.sh | bash
+curl -fsSL https://github.com/ioiddj/ttt-opencode-agent/raw/master/install.sh | bash
 ```
 
-The installer clones/copies the plugin to `~/.config/ttt/plugins/opencode-chat`, installs nothing extra (Node only), starts `oc-bridge.mjs` + `oc-sync.mjs` in the background (logs in `/tmp/opencode/`), and prints next steps. Re-running is safe (idempotent).
+Then start/reload TTT and Allow the permissions prompt.
 
-Options:
+## Requirements
+
+- TTT 1.14+.
+- A local OpenCode server. The plugin discovers it from `~/.local/state/opencode/service.json` (URL + password). Override with:
+
+| Env | Meaning |
+| --- | --- |
+| `OPENCODE_URL` | Server base URL (default `http://127.0.0.1:4096`) |
+| `OPENCODE_SERVER_USERNAME` / `OPENCODE_SERVER_PASSWORD` | Basic auth |
+| `OPENCODE_SESSION` | Open this session id on startup |
+| `OPENCODE_SERVICE_FILE` | Path to the server's `service.json` (default `~/.local/state/opencode/service.json`; must be under an approved `fs.read` path) |
+
+### Reaching a non-local server
+
+`network.http` is scoped to `127.0.0.1` and `localhost` by default. To reach a server elsewhere, widen the scope at install time:
 
 ```sh
-curl -fsSL https://github.com/kubilaykadirx/opencode-chat/raw/main/install.sh | bash -s -- --no-start
-curl -fsSL https://github.com/kubilaykadirx/opencode-chat/raw/main/install.sh | bash -s -- --dir "$HOME/.config/ttt/plugins/opencode-chat"
+./install.sh --hosts my-server.example.com
+# or
+OC_NET_HOSTS=my-server.example.com,10.0.0.5 ./install.sh
 ```
 
-Env the installer respects: `OPENCODE_URL` (default `http://127.0.0.1:4096`), `OPENCODE_SERVER_PASSWORD`, `OPENCODE_SERVER_USERNAME` (default `opencode`), `OC_BRIDGE_URL` (default `http://127.0.0.1:4097`).
+This rewrites `network.http` in `plugin.ttt.json`; TTT asks you to re-approve the plugin because the permission changed. You can also edit that list by hand and reload the plugin. Requests to an unlisted host fail with a permission error in the response table, which the plugin shows in its status line.
 
-## Manual install (if you prefer)
+## Architecture
 
-1. Ensure OpenCode server is running (default `http://127.0.0.1:4096`).
-2. Copy/clone this repo to `~/.config/ttt/plugins/opencode-chat/`.
-3. Start bridge + syncer:
-   ```sh
-   cd ~/.config/ttt/plugins/opencode-chat
-   OPENCODE_URL=http://127.0.0.1:4096/api OPENCODE_SERVER_PASSWORD='<pass>' node oc-bridge.mjs > /tmp/oc-bridge.log 2>&1 &
-   OPENCODE_URL=http://127.0.0.1:4096/api OPENCODE_SERVER_PASSWORD='<pass>' node oc-sync.mjs > /tmp/oc-sync.log 2>&1 &
-   ```
-4. Start/reload TTT and **Allow** the plugin permissions prompt.
-
-## Use
-
-- Sidebar `OpenCode`: session tree (roots + subagents), status, New/Refresh.
-- Chat tab per session: messages/parts (text, reasoning, tool calls, file/patch/step/retry/compaction), collapsible tools/subagents.
-- Composer: Enter sends, `@` suggests skills/files/sessions, `/` suggests commands, provider/model dropdowns, reasoning variant when present, attachments.
-- Keys: `ctrl+k o` open active tab, `ctrl+k n` new, `ctrl+k s` send.
+- `init.lua` is the whole plugin. It talks to the OpenCode HTTP API with `ttt.net.get_async` / `post_async`, so the TTT UI thread never blocks on a request. PATCH/DELETE go through `curl` because `ttt.net` exposes only GET/POST.
+- Settings persist in `ttt.storage`; nothing is written into the plugin directory.
+- No bridge or background syncer is required.
 
 ## Develop
 
 ```sh
-git clone https://github.com/kubilaykadirx/opencode-chat.git
-cd opencode-chat
-./check.sh
-node oc-bridge.mjs > /tmp/oc-bridge.log 2>&1 &
-node oc-sync.mjs > /tmp/oc-sync.log 2>&1 &
+./check.sh          # luac -p + mock server compile (+ luacheck/stylua if installed)
+python3 test/mock_opencode.py 8797 /tmp/opencode/mock-requests.jsonl &
 TTT_CONFIG_DIR=/tmp/ttt-test ttt --size 160x40 --plugin ./init.lua README.md \
-  --exec "wait 1500; panel plugin.opencode-chat; wait 500; screenshot /tmp/oc.png; quit"
+  --exec "wait 1500; panel plugin.init; wait 500; screenshot /tmp/oc.png; quit"
 ```
 
-Live click-test: `ttt` in a terminal, approve permissions, open `OpenCode` sidebar, Refresh, open a session, send a prompt.
+The mock server records every request, so the send path can be tested without spending model tokens.
 
-## Troubleshooting
+## Limits and verification status
 
-- `state too large` / empty sessions → stale `oc-sync.mjs` running old code; kill duplicates, keep one syncer (lock at `state.json.lock`), state is capped at 2MB.
-- `filesystem API not available` / net nil → expected on TTT 1.14.0; right path is bridge `/state` + `/proxy` (see `RUNBOOK.md`).
-- Send/New queued but no effect → bridge or syncer not running; check `/tmp/oc-bridge.log` and `/tmp/oc-sync.log`.
+Verified live against OpenCode 2.4.5: explain, fix (diff preview + Accept), document (diff preview), review (read-only findings). Write tests and ghost-text acceptance are proven deterministically by `test/tab_timer_harness.sh` and `test/ghost_flow.sh` against the mock server (live-model ghost completions were whitespace-only in testing, so live ghost quality remains model-dependent). The timeout is configurable (2/5/10 min) and a timed-out request now interrupts the server session.
+
+Other limits:
+- Responses are polled, not streamed token-by-token.
+- The model picker lists providers from the server; the model id is a text field (the API has no model list endpoint).
+- Rename/archive/delete are covered by `test/menu_flow.sh` through the plugin's registered commands against a mock server; the tree context-menu clicks are the same handlers but are not driven headlessly.

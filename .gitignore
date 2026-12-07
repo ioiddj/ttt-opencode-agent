@@ -8,3 +8,6 @@ req.json.tmp
 req.json.processing
 /tmp/
 *.log
+
+__pycache__/
+*.pyc

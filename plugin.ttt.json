@@ -1,30 +1,47 @@
 {
-  "name": "opencode-chat",
-  "displayName": "OpenCode Chat",
-  "description": "Chat session manager with full CoT, subagent views, and prompt composer backed by OpenCode server",
-  "version": "0.1.0",
+  "name": "ttt-opencode-agent",
+  "displayName": "OpenCode Agent",
+  "description": "OpenCode copilot for TTT: chat, editor actions, inline suggestions and terminal commands",
+  "version": "0.3.0",
   "author": "opencode",
   "entry": "init.lua",
   "api": 1,
   "permissions": {
     "panel.sidebar": true,
+    "panel.bottom": true,
+    "panel.drawer": true,
+    "panel.editor": true,
     "commands": true,
     "keybindings": true,
-    "network.http": true,
-    "system.env": true,
+    "editor.read": true,
+    "editor.write": true,
+    "editor.decorations": true,
+    "editor.diagnostics": true,
+    "events.editor": true,
+    "network.http": [
+      "127.0.0.1",
+      "localhost"
+    ],
     "fs.read": [
-      "/home/user/.config/ttt/plugins/opencode-chat",
+      "/home/user/.config/ttt/plugins/ttt-opencode-agent",
+      "/tmp/opencode",
+      "/home/user/.local/state/opencode"
+    ],
+    "fs.write": [
+      "/home/user/.config/ttt/plugins/ttt-opencode-agent",
       "/tmp/opencode"
     ],
-    "storage": true,
-    "clipboard.read": true,
     "system.exec": [
+      "git",
       "curl"
     ],
-    "panel.bottom": true,
-    "fs.write": [
-      "/home/user/.config/ttt/plugins/opencode-chat",
-      "/tmp/opencode"
-    ]
+    "system.env": true,
+    "storage": true,
+    "settings": true,
+    "settings_keys": [
+      "opencode.*"
+    ],
+    "clipboard.read": true,
+    "terminal.control": true
   }
 }
