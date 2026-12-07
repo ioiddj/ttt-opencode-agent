@@ -2,7 +2,7 @@
 
 ## Quick start
 ```sh
-curl -fsSL https://github.com/ioiddj/ttt-opencode-agent/raw/main/install.sh | bash
+curl -fsSL https://github.com/ioiddj/ttt-opencode-agent/raw/master/install.sh | bash
 ```
 Start/reload TTT, Allow permissions, open the `OpenCode` sidebar or `Ctrl+K O`.
 
