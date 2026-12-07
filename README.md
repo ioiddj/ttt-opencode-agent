@@ -17,7 +17,7 @@ All commands live under `Ctrl+K` chords (`Ctrl+K O` opens chat, `Ctrl+K ,` setti
 ## Install
 
 ```sh
-curl -fsSL https://github.com/kubilaykadirx/ttt-opencode-agent/raw/main/install.sh | bash
+curl -fsSL https://github.com/ioiddj/ttt-opencode-agent/raw/main/install.sh | bash
 ```
 
 Then start/reload TTT and Allow the permissions prompt.

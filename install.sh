@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 DIR="${OC_PLUGIN_DIR:-$HOME/.config/ttt/plugins/ttt-opencode-agent}"
-REPO="https://github.com/kubilaykadirx/ttt-opencode-agent.git"
+REPO="https://github.com/ioiddj/ttt-opencode-agent.git"
 HOSTS="${OC_NET_HOSTS:-}"
 for arg in "$@"; do
   case "$arg" in
