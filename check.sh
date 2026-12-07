@@ -6,10 +6,26 @@ echo "== luac =="
 luac -p init.lua
 echo "ok"
 
-echo "== node =="
-node --check oc-bridge.mjs
-node --check oc-sync.mjs
+echo "== mock server =="
+python3 -m py_compile test/mock_opencode.py
 echo "ok"
+
+echo "== mock flow =="
+./test/mock_flow.sh
+
+echo "== menu flow =="
+./test/menu_flow.sh
+
+if command -v lua >/dev/null 2>&1; then
+  echo "== logic == "
+  lua test/logic_test.lua
+fi
+
+echo "== ghost flow =="
+./test/ghost_flow.sh
+
+echo "== tab timer harness =="
+./test/tab_timer_harness.sh
 
 if command -v luacheck >/dev/null 2>&1; then
   echo "== luacheck =="

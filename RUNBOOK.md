@@ -1,21 +1,36 @@
-# opencode-chat runbook
+# Runbook
 
 ## Quick start
 ```sh
-curl -fsSL https://github.com/kubilaykadirx/opencode-chat/raw/main/install.sh | bash
+curl -fsSL https://github.com/kubilaykadirx/ttt-opencode-agent/raw/main/install.sh | bash
 ```
-Then start/reload TTT, Allow permissions, open `OpenCode` sidebar.
+Start/reload TTT, Allow permissions, open the `OpenCode` sidebar or `Ctrl+K O`.
 
-## Startup order
-1. OpenCode server at `OPENCODE_URL` (default `http://127.0.0.1:4096`).
-2. `oc-bridge.mjs` (`OC_BRIDGE_URL` default `http://127.0.0.1:4097`).
-3. `oc-sync.mjs` (writes `state.json`, capped ≤2MB).
+## Startup
+1. OpenCode server running locally.
+2. TTT loads the plugin; it discovers the server from `~/.local/state/opencode/service.json`.
+3. First request resolves the connection; the sidebar badge shows `●` when connected.
 
 ## Env
-`OPENCODE_URL`, `OPENCODE_SERVER_USERNAME`, `OPENCODE_SERVER_PASSWORD`, `OC_BRIDGE_URL`, `OC_STATE_FILE`, `OC_REQ_FILE`, `OC_POLL_MS`.
+`OPENCODE_URL`, `OPENCODE_SERVER_USERNAME`, `OPENCODE_SERVER_PASSWORD`, `OPENCODE_SESSION`.
+
+## Network scope
+`network.http` defaults to `127.0.0.1` and `localhost`. For a remote server:
+```sh
+./install.sh --hosts my-server.example.com
+```
+or edit the `network.http` list in `plugin.ttt.json` and approve the plugin again.
 
 ## Troubleshooting
-- `state too large`/empty → kill duplicate `oc-sync.mjs` (lock `state.json.lock`); keep one writer.
-- `filesystem API not available` / net nil → expected on TTT 1.14.0; use bridge `/state` + `/proxy`.
-- Permission prompt reappears → manifest changed; review + Allow (stored in `~/.config/ttt/plugins.ttt.json`).
-- Logs: `/tmp/opencode/oc-bridge.log`, `/tmp/opencode/oc-sync.log`.
+- **offline** → server not running, or URL/password wrong. Check `OPENCODE_URL` and `service.json`.
+- **Permission prompt reappears** → the manifest changed; review and Allow (stored in `~/.config/ttt/plugins.ttt.json`).
+- **Nothing happens on Send** → no active session; open one in the sidebar first.
+- **Plugin error in Output** → `Ctrl+K R` to refresh, or Plugins: Reload.
+
+## Testing
+```sh
+./check.sh
+python3 test/mock_opencode.py 8797 /tmp/opencode/mock-requests.jsonl &
+TTT_CONFIG_DIR=/tmp/ttt-test ttt --size 160x40 --plugin ./init.lua README.md \
+  --exec "wait 1500; panel plugin.init; wait 500; screenshot /tmp/oc.png; quit"
+```
