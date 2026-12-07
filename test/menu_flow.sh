@@ -21,19 +21,29 @@ printf '{"url":"http://127.0.0.1:%s","password":"test-pass"}\n' "$PORT" >"$WORK/
 cd "$WORK"
 cp "$DIR/README.md" .
 # Menu rows for the first session: Open, Rename, ---, Archive, Delete.
-# Coordinates are 0-based --exec cells derived from the rendered menu at
-# 160x40 (session row 29; Archive label row 33 -> hover/click at 3,32).
-# If the sidebar layout shifts, re-derive from a screenshot before running.
-# The hover must precede the click on the same cell: bare click synthesis
-# never sets the menu item's hover state, so the item never activates.
+# Click coordinates are derived from rendered screenshots (test/derive_coords.py):
+# first the session row, then the open menu's Archive item. The hover must
+# precede the click on the same cell: bare click synthesis never sets the
+# menu item's hover state, so the item never activates.
 run_ttt() {
   TTT_CONFIG_DIR="$WORK/cfg" OPENCODE_SERVICE_FILE="$WORK/service.json" timeout 120 script -qec \
     "$TTT --size 160x40 --plugin $DIR/init.lua README.md --exec '$1'" \
     /dev/null >"$WORK/ttt.out" 2>&1 || { cat "$WORK/ttt.out"; exit 1; }
 }
 
-# Keyboard: rename then delete through the tree menu.
-run_ttt "wait 4000; key Ctrl+P; wait 500; type Show sidebar; wait 500; key Enter; wait 1500; click 10 29; wait 400; key Shift+Enter; wait 500; key Down; key Enter; wait 1000; type renamed-by-menu; wait 300; key Enter; wait 1800; click 10 29; wait 400; key Shift+Enter; wait 500; hover 3 32; wait 500; click 3 32; wait 1800; click 10 29; wait 400; key Shift+Enter; wait 500; key Down; key Down; key Down; key Enter; wait 1000; key Tab; key Enter; wait 1800; quit"
+SIDEBAR="key Ctrl+P; wait 500; type Show sidebar; wait 500; key Enter; wait 1500"
+
+# Phase A: locate the session row.
+run_ttt "wait 4000; $SIDEBAR; screenshot $WORK/sidebar.txt; quit"
+read SX SY <<<"$(python3 "$DIR/test/derive_coords.py" "$WORK/sidebar.txt" "Mock session" 10 29)"
+
+# Phase B: locate Archive in the open menu.
+run_ttt "wait 4000; $SIDEBAR; click $SX $SY; wait 400; key Shift+Enter; wait 600; screenshot $WORK/menu.txt; quit"
+read AX AY <<<"$(python3 "$DIR/test/derive_coords.py" "$WORK/menu.txt" "Archive" 3 32)"
+echo "derived coords: session=($SX,$SY) archive=($AX,$AY)"
+
+# Keyboard rename + delete, mouse archive, all through the real tree menu.
+run_ttt "wait 4000; $SIDEBAR; click $SX $SY; wait 400; key Shift+Enter; wait 500; key Down; key Enter; wait 1000; type renamed-by-menu; wait 300; key Enter; wait 1800; click $SX $SY; wait 400; key Shift+Enter; wait 500; hover $AX $AY; wait 500; click $AX $AY; wait 1800; click $SX $SY; wait 400; key Shift+Enter; wait 500; key Down; key Down; key Down; key Enter; wait 1000; key Tab; key Enter; wait 1800; quit"
 
 fail=0
 check() { if grep -q "$1" "$LOG"; then echo "ok: $2"; else echo "FAIL: $2"; fail=1; fi; }

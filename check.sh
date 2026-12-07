@@ -7,7 +7,7 @@ luac -p init.lua
 echo "ok"
 
 echo "== mock server =="
-python3 -m py_compile test/mock_opencode.py
+python3 -m py_compile test/mock_opencode.py test/derive_coords.py
 echo "ok"
 
 echo "== mock flow =="
